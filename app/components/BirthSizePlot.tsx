@@ -10,7 +10,6 @@ import {
   ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
-  Label,
 } from "recharts";
 import type { Thresholds } from "@/lib/growthCalc";
 
@@ -30,26 +29,6 @@ const ZONE_COLORS = {
 const LINE_COLOR = "rgba(255,255,255,0.40)";
 const LINE_COLOR_DASH = "rgba(200,200,200,0.35)";
 
-function zoneLabel(
-  cx: number,
-  cy: number,
-  text: string,
-  key: string
-) {
-  return (
-    <text
-      key={key}
-      x={cx}
-      y={cy}
-      textAnchor="middle"
-      dominantBaseline="middle"
-      fill="rgba(255,255,255,0.75)"
-      fontSize={12}
-    >
-      {text}
-    </text>
-  );
-}
 
 export default function BirthSizePlot({ thresholds, weight, height }: Props) {
   const wx1 = thresholds.weight_minus2sd_g;
@@ -68,42 +47,34 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
   const yMin = Math.min(height ?? hy1, hy1) * 0.98;
   const yMax = Math.max(height ?? hy3, hy3) * 1.04;
 
-  const point =
-    weight !== null && height !== null
-      ? [{ x: weight, y: height }]
-      : weight !== null
-      ? [{ x: weight, y: (yMin + yMax) / 2 }]
-      : height !== null
-      ? [{ x: (xMin + xMax) / 2, y: height }]
-      : [];
+  const bothKnown = weight !== null && height !== null;
+  const point = bothKnown ? [{ x: weight, y: height }] : [];
 
   return (
-    <ResponsiveContainer width="100%" height={380}>
-      <ComposedChart margin={{ top: 20, right: 20, bottom: 40, left: 20 }}>
+    <ResponsiveContainer width="100%" height={260}>
+      <ComposedChart margin={{ top: 18, right: 18, bottom: 24, left: 45 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
         <XAxis
           type="number"
           dataKey="x"
           domain={[xMin, xMax]}
-          tickCount={6}
+          ticks={[wx1, wx2, wx3]}
           stroke="rgba(255,255,255,0.5)"
           tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
-          tickFormatter={(v) => `${Math.round(v)}g`}
-        >
-          <Label value="出生体重 (g)" position="bottom" offset={20} fill="rgba(255,255,255,0.6)" fontSize={12} />
-        </XAxis>
+          tickFormatter={(v) => `${Math.round(v)}`}
+          label={{ value: "出生体重 (g)", position: "bottom", offset: 8, fill: "rgba(255,255,255,0.6)", fontSize: 12 }}
+        />
         <YAxis
           type="number"
           dataKey="y"
           domain={[yMin, yMax]}
-          tickCount={6}
+          ticks={[hy1, hy2, hy3]}
           stroke="rgba(255,255,255,0.5)"
           tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
-          tickFormatter={(v) => `${v.toFixed(1)}cm`}
-          width={58}
-        >
-          <Label value="出生身長 (cm)" angle={-90} position="insideLeft" offset={10} fill="rgba(255,255,255,0.6)" fontSize={12} />
-        </YAxis>
+          tickFormatter={(v) => `${v.toFixed(1)}`}
+          width={42}
+          label={{ value: "出生身長 (cm)", angle: -90, position: "insideLeft", offset: -35, fill: "rgba(255,255,255,0.6)", fontSize: 12 }}
+        />
         <Tooltip
           cursor={false}
           content={({ active, payload }) => {
@@ -130,29 +101,17 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
         <ReferenceArea x1={wx1} x2={wx2} y1={yMin} y2={hy1} fill={ZONE_COLORS.sgaGh} stroke="none" />
 
         {/* --- 縦の閾値線 --- */}
-        <ReferenceLine x={wx1} stroke={LINE_COLOR_DASH} strokeDasharray="4 3" strokeWidth={1}>
-          <Label value={`-2SD(${Math.round(wx1)}g)`} position="insideTopRight" fontSize={10} fill="rgba(255,255,255,0.60)" angle={90} />
-        </ReferenceLine>
-        <ReferenceLine x={wx2} stroke={LINE_COLOR} strokeWidth={1}>
-          <Label value={`10%ile(${Math.round(wx2)}g)`} position="insideTopRight" fontSize={10} fill="rgba(255,255,255,0.60)" angle={90} />
-        </ReferenceLine>
-        <ReferenceLine x={wx3} stroke={LINE_COLOR} strokeWidth={1}>
-          <Label value={`90%ile(${Math.round(wx3)}g)`} position="insideTopRight" fontSize={10} fill="rgba(255,255,255,0.60)" angle={90} />
-        </ReferenceLine>
+        <ReferenceLine x={wx1} stroke={LINE_COLOR_DASH} strokeDasharray="4 3" strokeWidth={1} />
+        <ReferenceLine x={wx2} stroke={LINE_COLOR} strokeWidth={1} />
+        <ReferenceLine x={wx3} stroke={LINE_COLOR} strokeWidth={1} />
 
         {/* --- 横の閾値線 --- */}
-        <ReferenceLine y={hy1} stroke={LINE_COLOR_DASH} strokeDasharray="4 3" strokeWidth={1}>
-          <Label value={`-2SD(${hy1.toFixed(1)}cm)`} position="insideTopRight" fontSize={10} fill="rgba(255,255,255,0.60)" />
-        </ReferenceLine>
-        <ReferenceLine y={hy2} stroke={LINE_COLOR} strokeWidth={1}>
-          <Label value={`10%ile(${hy2.toFixed(1)}cm)`} position="insideTopRight" fontSize={10} fill="rgba(255,255,255,0.60)" />
-        </ReferenceLine>
-        <ReferenceLine y={hy3} stroke={LINE_COLOR} strokeWidth={1}>
-          <Label value={`90%ile(${hy3.toFixed(1)}cm)`} position="insideTopRight" fontSize={10} fill="rgba(255,255,255,0.60)" />
-        </ReferenceLine>
+        <ReferenceLine y={hy1} stroke={LINE_COLOR_DASH} strokeDasharray="4 3" strokeWidth={1} />
+        <ReferenceLine y={hy2} stroke={LINE_COLOR} strokeWidth={1} />
+        <ReferenceLine y={hy3} stroke={LINE_COLOR} strokeWidth={1} />
 
-        {/* 実測点 */}
-        {point.length > 0 && (
+        {/* 実測点（両方既知）*/}
+        {bothKnown && (
           <Scatter
             data={point}
             fill="#ff4d4d"
@@ -160,6 +119,16 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
             strokeWidth={1}
             r={7}
           />
+        )}
+
+        {/* 体重のみ既知 → 縦線 */}
+        {weight !== null && height === null && (
+          <ReferenceLine x={weight} stroke="#ff4d4d" strokeWidth={2} />
+        )}
+
+        {/* 身長のみ既知 → 横線 */}
+        {weight === null && height !== null && (
+          <ReferenceLine y={height} stroke="#ff4d4d" strokeWidth={2} />
         )}
       </ComposedChart>
     </ResponsiveContainer>

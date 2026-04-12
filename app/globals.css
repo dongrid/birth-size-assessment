@@ -3,8 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --background: #0f1117;
+  --background: #14171f;
   --foreground: #e0e0e0;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
 }
 
 body {
