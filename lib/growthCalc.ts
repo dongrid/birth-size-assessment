@@ -61,6 +61,16 @@ export interface MeasurementResult {
   percentile: number | null;
 }
 
+export type AbsoluteBirthWeightCategory =
+  | "ELBW"
+  | "VLBW"
+  | "LBW";
+
+export interface AbsoluteBirthWeightResult {
+  category: AbsoluteBirthWeightCategory;
+  label: string;
+}
+
 // -----------------------------------------------------------------------
 // 数値計算関数
 // -----------------------------------------------------------------------
@@ -150,7 +160,7 @@ const Z90 = 1.281551565545;
 const Z_MINUS2 = -2.0;
 
 /**
- * 指定週数・性別・出生順位の閾値セットを返す (Python: get_birth_size_thresholds, lines 112-158)
+ * 指定週数・性別・分娩歴の閾値セットを返す (Python: get_birth_size_thresholds, lines 112-158)
  */
 export function getBirthSizeThresholds(
   lmsData: LmsData,
@@ -201,6 +211,39 @@ export function calcMeasurement(
 ): MeasurementResult {
   const z = valueToLmsZ(lms[0], lms[1], lms[2], value);
   return { z, percentile: zToPercentile(z) };
+}
+
+// -----------------------------------------------------------------------
+// 出生体重の絶対分類
+// -----------------------------------------------------------------------
+
+export function classifyAbsoluteBirthWeight(
+  weight: number | null
+): AbsoluteBirthWeightResult | null {
+  if (weight === null) return null;
+
+  if (weight < 1000) {
+    return {
+      category: "ELBW",
+      label: "超低出生体重児 (ELBW)",
+    };
+  }
+
+  if (weight < 1500) {
+    return {
+      category: "VLBW",
+      label: "極低出生体重児 (VLBW)",
+    };
+  }
+
+  if (weight < 2500) {
+    return {
+      category: "LBW",
+      label: "低出生体重児 (LBW)",
+    };
+  }
+
+  return null;
 }
 
 // -----------------------------------------------------------------------

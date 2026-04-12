@@ -5,6 +5,7 @@ import {
   Scatter,
   XAxis,
   YAxis,
+  Label,
   CartesianGrid,
   Tooltip,
   ReferenceArea,
@@ -28,6 +29,70 @@ const ZONE_COLORS = {
 
 const LINE_COLOR = "rgba(255,255,255,0.40)";
 const LINE_COLOR_DASH = "rgba(200,200,200,0.35)";
+const AXIS_LABEL_COLOR = "rgba(255,255,255,0.6)";
+
+type AxisViewBox = {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+};
+
+function renderXAxisLabel(props: any) {
+  const viewBox = props?.viewBox as AxisViewBox | undefined;
+
+  if (
+    !viewBox ||
+    typeof viewBox.x !== "number" ||
+    typeof viewBox.y !== "number" ||
+    typeof viewBox.width !== "number" ||
+    typeof viewBox.height !== "number"
+  ) {
+    return null;
+  }
+
+  return (
+    <text
+      x={viewBox.x + viewBox.width / 2}
+      y={viewBox.y + viewBox.height + 16}
+      textAnchor="middle"
+      fill={AXIS_LABEL_COLOR}
+      fontSize={12}
+    >
+      出生体重 (g)
+    </text>
+  );
+}
+
+function renderYAxisLabel(props: any) {
+  const viewBox = props?.viewBox as AxisViewBox | undefined;
+
+  if (
+    !viewBox ||
+    typeof viewBox.x !== "number" ||
+    typeof viewBox.y !== "number" ||
+    typeof viewBox.height !== "number"
+  ) {
+    return null;
+  }
+
+  const labelX = viewBox.x - 24;
+  const labelY = viewBox.y + viewBox.height / 2;
+
+  return (
+    <text
+      x={labelX}
+      y={labelY}
+      textAnchor="middle"
+      dominantBaseline="central"
+      transform={`rotate(-90, ${labelX}, ${labelY})`}
+      fill={AXIS_LABEL_COLOR}
+      fontSize={12}
+    >
+      出生身長 (cm)
+    </text>
+  );
+}
 
 
 export default function BirthSizePlot({ thresholds, weight, height }: Props) {
@@ -52,7 +117,7 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
 
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <ComposedChart margin={{ top: 18, right: 18, bottom: 24, left: 45 }}>
+      <ComposedChart margin={{ top: 18, right: 18, bottom: 30, left: 36 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
         <XAxis
           type="number"
@@ -62,8 +127,9 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
           stroke="rgba(255,255,255,0.5)"
           tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
           tickFormatter={(v) => `${Math.round(v)}`}
-          label={{ value: "出生体重 (g)", position: "bottom", offset: 8, fill: "rgba(255,255,255,0.6)", fontSize: 12 }}
-        />
+        >
+          <Label content={renderXAxisLabel} />
+        </XAxis>
         <YAxis
           type="number"
           dataKey="y"
@@ -72,9 +138,10 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
           stroke="rgba(255,255,255,0.5)"
           tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
           tickFormatter={(v) => `${v.toFixed(1)}`}
-          width={42}
-          label={{ value: "出生身長 (cm)", angle: -90, position: "insideLeft", offset: -35, fill: "rgba(255,255,255,0.6)", fontSize: 12 }}
-        />
+          width={38}
+        >
+          <Label content={renderYAxisLabel} />
+        </YAxis>
         <Tooltip
           cursor={false}
           content={({ active, payload }) => {

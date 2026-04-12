@@ -4,10 +4,12 @@ import { useState, useEffect } from "react";
 import {
   getBirthSizeThresholds,
   classifyBirthSize,
+  classifyAbsoluteBirthWeight,
   calcMeasurement,
   type LmsData,
   type Thresholds,
   type BirthSizeCategory,
+  type AbsoluteBirthWeightResult,
 } from "@/lib/growthCalc";
 import BirthSizePlot from "./BirthSizePlot";
 
@@ -29,7 +31,7 @@ function PillGroup<T extends string>({
   return (
     <div>
       <p className="text-sm text-white/65 mb-1.5">{label}</p>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {options.map((opt) => (
           <button
             key={opt}
@@ -48,51 +50,38 @@ function PillGroup<T extends string>({
   );
 }
 
-function UnknownPill({ active, onToggle }: { active: boolean; onToggle: () => void }) {
-  return (
-    <button
-      onClick={onToggle}
-      className={`px-3 py-0.5 rounded-full border text-xs transition-colors ${
-        active
-          ? "border-white/60 bg-white/15 text-white"
-          : "border-white/20 bg-white/5 text-white/50 hover:border-white/35"
-      }`}
-    >
-      未測定
-    </button>
-  );
-}
-
 function NumInput({
   label,
   value,
   min,
   max,
-  step,
-  unit,
-  disabled,
+  required,
   onChange,
-  badge,
 }: {
   label: string;
-  value: number;
+  value: number | null;
   min: number;
   max: number;
-  step: number;
-  unit: string;
-  disabled?: boolean;
-  onChange: (v: number) => void;
-  badge?: React.ReactNode;
+  required?: boolean;
+  onChange: (v: number | null) => void;
 }) {
-  const [raw, setRaw] = useState(String(value));
+  const [raw, setRaw] = useState(value === null ? "" : String(value));
 
   useEffect(() => {
-    setRaw(String(value));
+    setRaw(value === null ? "" : String(value));
   }, [value]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const str = e.target.value;
     setRaw(str);
+
+    if (str.trim() === "") {
+      if (!required) {
+        onChange(null);
+      }
+      return;
+    }
+
     const v = parseFloat(str);
     if (!isNaN(v) && v >= min && v <= max) {
       onChange(v);
@@ -100,36 +89,42 @@ function NumInput({
   };
 
   const handleBlur = () => {
-    const v = parseFloat(raw);
-    if (isNaN(v)) {
-      setRaw(String(value));
-    } else {
-      const clamped = Math.min(max, Math.max(min, v));
-      onChange(clamped);
-      setRaw(String(clamped));
+    const normalized = raw.trim();
+
+    if (normalized === "") {
+      if (required) {
+        setRaw(value === null ? "" : String(value));
+      } else {
+        onChange(null);
+        setRaw("");
+      }
+      return;
     }
+
+    const v = parseFloat(normalized);
+    if (isNaN(v)) {
+      setRaw(value === null ? "" : String(value));
+      return;
+    }
+
+    const clamped = Math.min(max, Math.max(min, v));
+    onChange(clamped);
+    setRaw(String(clamped));
   };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1">
-        <label className="text-sm text-white/65">{label}</label>
-        {badge}
-      </div>
-      {!disabled && (
-        <div className="flex items-center gap-1.5">
-          <input
-            type="text"
-            inputMode="decimal"
-            value={raw}
-            onChange={handleChange}
-            onBlur={handleBlur}
-            className="w-full rounded-md border px-3 py-2 text-base focus:outline-none transition-colors bg-[#1a1d27] border-white/20 text-white focus:border-white/55"
-            style={{ colorScheme: "dark" }}
-          />
-          <span className="text-sm text-white/55 shrink-0">{unit}</span>
-        </div>
-      )}
+    <div className="space-y-1.5">
+      <label className="text-sm text-white/65">{label}</label>
+      <input
+        type="text"
+        inputMode="decimal"
+        value={raw}
+        onChange={handleChange}
+        onBlur={handleBlur}
+        placeholder={required ? undefined : "未測定"}
+        className="w-full rounded-md border px-3 py-2 text-base focus:outline-none transition-colors bg-[#1a1d27] border-white/20 text-white focus:border-white/55 placeholder:text-white/22"
+        style={{ colorScheme: "dark" }}
+      />
     </div>
   );
 }
@@ -151,6 +146,22 @@ function CategoryBadge({ category }: { category: BirthSizeCategory | null }) {
   );
 }
 
+function AbsoluteWeightBadge({ result }: { result: AbsoluteBirthWeightResult | null }) {
+  if (!result) return null;
+
+  const colors: Record<AbsoluteBirthWeightResult["category"], string> = {
+    ELBW: "bg-red-500/25 border-red-400/50 text-red-100",
+    VLBW: "bg-orange-500/20 border-orange-400/45 text-orange-100",
+    LBW: "bg-amber-400/20 border-amber-300/45 text-amber-100",
+  };
+
+  return (
+    <span className={`inline-block px-4 py-1 rounded-full border text-sm font-medium ${colors[result.category]}`}>
+      {result.label}
+    </span>
+  );
+}
+
 function MeasurementSection({
   label,
   value,
@@ -163,26 +174,26 @@ function MeasurementSection({
   const { z, percentile } = calcMeasurement(lms, value);
 
   return (
-    <div className="rounded-xl bg-white/[6%] border border-white/12 p-4 flex flex-col gap-4">
-      <p className="text-xs font-semibold tracking-widest text-white/45 uppercase">{label}</p>
+    <div className="min-w-0 rounded-xl bg-white/[6%] border border-white/12 p-3 sm:p-4 flex flex-col gap-3 sm:gap-4">
+      <p className="text-[10px] sm:text-xs font-semibold tracking-widest text-white/45 uppercase">{label}</p>
 
       {value !== null && z !== null ? (
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           <div className="flex items-baseline gap-1.5">
-            <div className="text-3xl font-bold text-white tabular-nums leading-none">
+            <div className="text-xl sm:text-3xl font-bold text-white tabular-nums leading-none">
               {z >= 0 ? "+" : ""}{z.toFixed(2)}
             </div>
-            <div className="text-xs text-white/40">SD</div>
+            <div className="text-[10px] sm:text-xs text-white/40">SD</div>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <div className="text-3xl font-bold text-white tabular-nums leading-none">
+            <div className="text-xl sm:text-3xl font-bold text-white tabular-nums leading-none">
               {percentile?.toFixed(1) ?? "—"}
             </div>
-            <div className="text-xs text-white/40">%ile</div>
+            <div className="text-[10px] sm:text-xs text-white/40">%ile</div>
           </div>
         </div>
       ) : (
-        <p className="text-sm text-white/35 italic">未測定</p>
+        <p className="text-xs sm:text-sm text-white/35 italic">未測定</p>
       )}
     </div>
   );
@@ -198,12 +209,9 @@ export default function GrowthCalculator({ lmsData }: { lmsData: LmsData }) {
   const [gender, setGender] = useState<"男児" | "女児">("男児");
   const [parity, setParity] = useState<"初産" | "経産">("初産");
 
-  const [weight, setWeight] = useState(3000);
-  const [weightUnknown, setWeightUnknown] = useState(false);
-  const [height, setHeight] = useState(50.0);
-  const [heightUnknown, setHeightUnknown] = useState(false);
-  const [hc, setHc] = useState(33.5);
-  const [hcUnknown, setHcUnknown] = useState(false);
+  const [weight, setWeight] = useState<number | null>(3000);
+  const [height, setHeight] = useState<number | null>(50.0);
+  const [hc, setHc] = useState<number | null>(33.5);
 
   const [thresholds, setThresholds] = useState<Thresholds | null>(null);
 
@@ -218,73 +226,108 @@ export default function GrowthCalculator({ lmsData }: { lmsData: LmsData }) {
     setThresholds(t);
   }, [lmsData, gender, parity, weeks, days]);
 
-  const w = weightUnknown ? null : weight;
-  const h = heightUnknown ? null : height;
-  const hcVal = hcUnknown ? null : hc;
-
-  const classification = thresholds ? classifyBirthSize(thresholds, w, h) : null;
+  const classification = thresholds ? classifyBirthSize(thresholds, weight, height) : null;
+  const absoluteWeightClassification = classifyAbsoluteBirthWeight(weight);
 
   return (
-    <div className="lg:grid lg:grid-cols-2 lg:gap-6 space-y-5 lg:space-y-0">
+    <div className="grid gap-5 lg:grid-cols-[minmax(0,0.94fr)_minmax(0,1.06fr)] lg:gap-6">
       {/* --- 入力フォーム --- */}
-      <section className="rounded-xl bg-white/8 border border-white/15 p-4 space-y-4 lg:self-start">
-        <h2 className="text-base font-semibold text-white/85">入力</h2>
+      <section className="rounded-2xl bg-white/[7%] border border-white/14 p-4 sm:p-5 lg:p-6 space-y-5 lg:self-start shadow-[0_18px_44px_rgba(0,0,0,0.14)]">
+        <div className="flex items-start justify-between gap-4 border-b border-white/8 pb-4">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-white/35 uppercase">Step 1</p>
+            <h2 className="text-lg font-semibold text-white/90">入力</h2>
+          </div>
+          <p className="max-w-[15rem] text-right text-xs text-white/40">
+            体重・身長・頭囲は空欄で未測定として扱います
+          </p>
+        </div>
 
         {/* 週数・日数 */}
         <div className="grid grid-cols-2 gap-3">
-          <NumInput label="在胎週数" value={weeks} min={20} max={42} step={1} unit="週" onChange={setWeeks} />
-          <NumInput label="在胎日数" value={days} min={0} max={6} step={1} unit="日" onChange={setDays} />
+          <NumInput
+            label="在胎週数 (週)"
+            value={weeks}
+            min={20}
+            max={42}
+            required
+            onChange={(v) => {
+              if (v !== null) setWeeks(v);
+            }}
+          />
+          <NumInput
+            label="在胎日数 (日)"
+            value={days}
+            min={0}
+            max={6}
+            required
+            onChange={(v) => {
+              if (v !== null) setDays(v);
+            }}
+          />
         </div>
 
-        {/* 性別・出生順位 */}
+        {/* 性別・分娩歴 */}
         <div className="grid grid-cols-2 gap-4">
           <PillGroup label="性別" options={["男児", "女児"] as const} value={gender} onChange={setGender} />
-          <PillGroup label="出生順位" options={["初産", "経産"] as const} value={parity} onChange={setParity} />
+          <PillGroup label="分娩歴" options={["初産", "経産"] as const} value={parity} onChange={setParity} />
         </div>
 
         {/* 体重 */}
         <NumInput
-          label="出生体重" value={weight} min={500} max={6000} step={1} unit="g"
-          disabled={weightUnknown} onChange={setWeight}
-          badge={<UnknownPill active={weightUnknown} onToggle={() => setWeightUnknown(v => !v)} />}
+          label="出生体重 (g)"
+          value={weight}
+          min={500}
+          max={6000}
+          onChange={setWeight}
         />
 
         {/* 身長 */}
         <NumInput
-          label="出生身長" value={height} min={20} max={70} step={0.1} unit="cm"
-          disabled={heightUnknown} onChange={setHeight}
-          badge={<UnknownPill active={heightUnknown} onToggle={() => setHeightUnknown(v => !v)} />}
+          label="出生身長 (cm)"
+          value={height}
+          min={20}
+          max={70}
+          onChange={setHeight}
         />
 
         {/* 頭囲 */}
         <NumInput
-          label="出生頭囲" value={hc} min={15} max={45} step={0.1} unit="cm"
-          disabled={hcUnknown} onChange={setHc}
-          badge={<UnknownPill active={hcUnknown} onToggle={() => setHcUnknown(v => !v)} />}
+          label="出生頭囲 (cm)"
+          value={hc}
+          min={15}
+          max={45}
+          onChange={setHc}
         />
       </section>
 
       {/* --- 判定結果 --- */}
       {thresholds && (
-        <section className="space-y-4">
-          <div className="flex items-center gap-3">
-            <h2 className="text-base font-semibold text-white/85">判定結果</h2>
+        <section className="rounded-2xl border border-white/16 bg-[linear-gradient(180deg,rgba(255,255,255,0.11),rgba(255,255,255,0.06))] p-4 sm:p-5 lg:p-6 space-y-5 shadow-[0_22px_56px_rgba(0,0,0,0.18)]">
+          <div className="flex items-start justify-between gap-4 border-b border-white/8 pb-4">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.2em] text-white/35 uppercase">Step 2</p>
+              <h2 className="text-lg font-semibold text-white/90">判定結果</h2>
+            </div>
+            <p className="text-right text-xs text-white/40">入力に応じて自動更新</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {classification && <CategoryBadge category={classification.category} />}
+            <AbsoluteWeightBadge result={absoluteWeightClassification} />
           </div>
           <p className="text-sm text-white/60">
-            {gender} / {parity} / 在胎{weeks}週{days}日
+            在胎{weeks}週{days}日 / {gender} / {parity}
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <MeasurementSection label="体重" value={w} lms={thresholds.weight_lms} />
-            <MeasurementSection label="身長" value={h} lms={thresholds.height_lms} />
-            <MeasurementSection label="頭囲" value={hcVal} lms={thresholds.hc_lms} />
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <MeasurementSection label="体重" value={weight} lms={thresholds.weight_lms} />
+            <MeasurementSection label="身長" value={height} lms={thresholds.height_lms} />
+            <MeasurementSection label="頭囲" value={hc} lms={thresholds.hc_lms} />
           </div>
 
-          {/* Birth Size Plane */}
-          <div className="rounded-xl bg-white/8 border border-white/15 p-4">
-            <h3 className="text-sm font-semibold text-white/75 mb-3">Birth Size Plane</h3>
-            <BirthSizePlot thresholds={thresholds} weight={w} height={h} />
+          <div className="rounded-xl bg-white/[5%] border border-white/12 p-3 sm:p-4">
+            <BirthSizePlot thresholds={thresholds} weight={weight} height={height} />
           </div>
         </section>
       )}
