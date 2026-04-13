@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import {
   ComposedChart,
   Scatter,
@@ -20,16 +21,17 @@ interface Props {
   height: number | null;
 }
 
-const ZONE_COLORS = {
-  hfd: "rgba(255, 120, 180, 0.14)",
-  lfd: "rgba(255, 220, 120, 0.10)",
-  sga: "rgba(110, 230, 160, 0.14)",
-  sgaGh: "rgba(110, 230, 160, 0.32)",
-};
-
-const LINE_COLOR = "rgba(255,255,255,0.40)";
-const LINE_COLOR_DASH = "rgba(200,200,200,0.35)";
-const AXIS_LABEL_COLOR = "rgba(255,255,255,0.6)";
+function useIsDark() {
+  const [isDark, setIsDark] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    setIsDark(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsDark(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+  return isDark;
+}
 
 type AxisViewBox = {
   x?: number;
@@ -38,64 +40,33 @@ type AxisViewBox = {
   height?: number;
 };
 
-function renderXAxisLabel(props: any) {
-  const viewBox = props?.viewBox as AxisViewBox | undefined;
-
-  if (
-    !viewBox ||
-    typeof viewBox.x !== "number" ||
-    typeof viewBox.y !== "number" ||
-    typeof viewBox.width !== "number" ||
-    typeof viewBox.height !== "number"
-  ) {
-    return null;
-  }
-
-  return (
-    <text
-      x={viewBox.x + viewBox.width / 2}
-      y={viewBox.y + viewBox.height + 16}
-      textAnchor="middle"
-      fill={AXIS_LABEL_COLOR}
-      fontSize={12}
-    >
-      出生体重 (g)
-    </text>
-  );
-}
-
-function renderYAxisLabel(props: any) {
-  const viewBox = props?.viewBox as AxisViewBox | undefined;
-
-  if (
-    !viewBox ||
-    typeof viewBox.x !== "number" ||
-    typeof viewBox.y !== "number" ||
-    typeof viewBox.height !== "number"
-  ) {
-    return null;
-  }
-
-  const labelX = viewBox.x - 24;
-  const labelY = viewBox.y + viewBox.height / 2;
-
-  return (
-    <text
-      x={labelX}
-      y={labelY}
-      textAnchor="middle"
-      dominantBaseline="central"
-      transform={`rotate(-90, ${labelX}, ${labelY})`}
-      fill={AXIS_LABEL_COLOR}
-      fontSize={12}
-    >
-      出生身長 (cm)
-    </text>
-  );
-}
-
-
 export default function BirthSizePlot({ thresholds, weight, height }: Props) {
+  const isDark = useIsDark();
+
+  const ZONE_COLORS = isDark
+    ? {
+        hfd: "rgba(255, 120, 180, 0.14)",
+        lfd: "rgba(255, 220, 120, 0.10)",
+        sga: "rgba(110, 230, 160, 0.14)",
+        sgaGh: "rgba(110, 230, 160, 0.32)",
+      }
+    : {
+        hfd: "rgba(220, 50, 130, 0.10)",
+        lfd: "rgba(200, 150, 0, 0.10)",
+        sga: "rgba(30, 160, 80, 0.10)",
+        sgaGh: "rgba(30, 160, 80, 0.22)",
+      };
+
+  const LINE_COLOR = isDark ? "rgba(255,255,255,0.40)" : "rgba(0,0,0,0.25)";
+  const LINE_COLOR_DASH = isDark ? "rgba(200,200,200,0.35)" : "rgba(0,0,0,0.18)";
+  const AXIS_LABEL_COLOR = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.55)";
+  const AXIS_STROKE = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.3)";
+  const AXIS_TICK_COLOR = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.55)";
+  const GRID_COLOR = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
+  const TOOLTIP_BG = isDark ? "rgba(0,0,0,0.75)" : "#ffffff";
+  const TOOLTIP_TEXT = isDark ? "rgba(255,255,255,0.85)" : "#374151";
+  const TOOLTIP_BORDER = isDark ? "rgba(255,255,255,0.2)" : "#e2e8f0";
+
   const wx1 = thresholds.weight_minus2sd_g;
   const wx2 = thresholds.weight_p10_g;
   const wx3 = thresholds.weight_p90_g;
@@ -115,17 +86,64 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
   const bothKnown = weight !== null && height !== null;
   const point = bothKnown ? [{ x: weight, y: height }] : [];
 
+  function renderXAxisLabel(props: any) {
+    const viewBox = props?.viewBox as AxisViewBox | undefined;
+    if (
+      !viewBox ||
+      typeof viewBox.x !== "number" ||
+      typeof viewBox.y !== "number" ||
+      typeof viewBox.width !== "number" ||
+      typeof viewBox.height !== "number"
+    ) return null;
+    return (
+      <text
+        x={viewBox.x + viewBox.width / 2}
+        y={viewBox.y + viewBox.height + 16}
+        textAnchor="middle"
+        fill={AXIS_LABEL_COLOR}
+        fontSize={12}
+      >
+        出生体重 (g)
+      </text>
+    );
+  }
+
+  function renderYAxisLabel(props: any) {
+    const viewBox = props?.viewBox as AxisViewBox | undefined;
+    if (
+      !viewBox ||
+      typeof viewBox.x !== "number" ||
+      typeof viewBox.y !== "number" ||
+      typeof viewBox.height !== "number"
+    ) return null;
+    const labelX = viewBox.x - 24;
+    const labelY = viewBox.y + viewBox.height / 2;
+    return (
+      <text
+        x={labelX}
+        y={labelY}
+        textAnchor="middle"
+        dominantBaseline="central"
+        transform={`rotate(-90, ${labelX}, ${labelY})`}
+        fill={AXIS_LABEL_COLOR}
+        fontSize={12}
+      >
+        出生身長 (cm)
+      </text>
+    );
+  }
+
   return (
     <ResponsiveContainer width="100%" height={260}>
       <ComposedChart margin={{ top: 18, right: 18, bottom: 30, left: 36 }}>
-        <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.08)" />
+        <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
         <XAxis
           type="number"
           dataKey="x"
           domain={[xMin, xMax]}
           ticks={[wx1, wx2, wx3]}
-          stroke="rgba(255,255,255,0.5)"
-          tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
+          stroke={AXIS_STROKE}
+          tick={{ fill: AXIS_TICK_COLOR, fontSize: 11 }}
           tickFormatter={(v) => `${Math.round(v)}`}
         >
           <Label content={renderXAxisLabel} />
@@ -135,8 +153,8 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
           dataKey="y"
           domain={[yMin, yMax]}
           ticks={[hy1, hy2, hy3]}
-          stroke="rgba(255,255,255,0.5)"
-          tick={{ fill: "rgba(255,255,255,0.6)", fontSize: 11 }}
+          stroke={AXIS_STROKE}
+          tick={{ fill: AXIS_TICK_COLOR, fontSize: 11 }}
           tickFormatter={(v) => `${v.toFixed(1)}`}
           width={38}
         >
@@ -148,7 +166,15 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
             if (!active || !payload?.length) return null;
             const d = payload[0].payload as { x: number; y: number };
             return (
-              <div className="rounded px-2 py-1 text-xs bg-black/70 text-white/80 border border-white/20">
+              <div
+                style={{
+                  background: TOOLTIP_BG,
+                  color: TOOLTIP_TEXT,
+                  border: `1px solid ${TOOLTIP_BORDER}`,
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+                }}
+                className="rounded px-2 py-1 text-xs"
+              >
                 体重: {d.x.toFixed(0)}g<br />身長: {d.y.toFixed(1)}cm
               </div>
             );

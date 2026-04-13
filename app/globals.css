@@ -3,8 +3,15 @@
 @tailwind utilities;
 
 :root {
-  --background: #14171f;
-  --foreground: #e0e0e0;
+  --background: #f5f6fa;
+  --foreground: #1e2130;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14171f;
+    --foreground: #e0e0e0;
+  }
 }
 
 *, *::before, *::after {

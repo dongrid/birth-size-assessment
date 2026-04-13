@@ -9,10 +9,10 @@ export default async function Home() {
   const lmsData: LmsData = JSON.parse(raw);
 
   return (
-    <main className="min-h-screen bg-[#14171f] px-4 py-5 sm:py-6 lg:py-8">
+    <main className="min-h-screen bg-slate-50 dark:bg-[#14171f] px-4 py-5 sm:py-6 lg:py-8">
       <div className="max-w-6xl w-full mx-auto">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white mb-1">出生時体格評価</h1>
-        <p className="text-sm text-white/60 mb-7">
+        <h1 className="text-2xl sm:text-3xl font-bold text-slate-800 dark:text-white mb-1">出生時体格評価</h1>
+        <p className="text-sm text-slate-500 dark:text-white/60 mb-7">
           出生時の体格指標（SD・パーセンタイル）と分類を算出
         </p>
         <GrowthCalculator lmsData={lmsData} />

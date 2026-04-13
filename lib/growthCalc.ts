@@ -290,12 +290,8 @@ export function classifyBirthSize(
   if (weight_ge_p90) {
     category = "HFD/LGA";
   } else if (height === null) {
-    // 身長未測定：体重のみで判定
-    if (weight_lt_p10) {
-      category = weight_lt_minus2sd ? "SGA(GH適応)" : "LFD";
-    } else {
-      category = "AGA";
-    }
+    // 身長未測定：SGAの確定には身長が必要なので体重<10%ileはLFDとする
+    category = weight_lt_p10 ? "LFD" : "AGA";
   } else {
     if (!weight_lt_p10) {
       category = "AGA";
