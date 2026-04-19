@@ -1,0 +1,34 @@
+
+> birth-size-assessment@0.1.0 dev
+> next dev
+
+ ⚠ Port 3000 is in use, trying 3001 instead.
+  ▲ Next.js 14.2.35
+  - Local:        http://localhost:3001
+
+ ✓ Starting...
+ ✓ Ready in 3.5s
+ ○ Compiling / ...
+ ✓ Compiled / in 13.4s (1510 modules)
+ GET / 200 in 14162ms
+ ✓ Compiled in 946ms (761 modules)
+ GET / 200 in 144ms
+ ✓ Compiled in 1881ms (1510 modules)
+ ✓ Compiled in 1071ms (1510 modules)
+ GET / 200 in 753ms
+ ✓ Compiled in 14.3s (1510 modules)
+ ✓ Compiled in 2.5s (1510 modules)
+ ✓ Compiled in 2.4s (1510 modules)
+ ✓ Compiled in 696ms (1510 modules)
+ ✓ Compiled in 1467ms (1510 modules)
+ ✓ Compiled in 5.2s (1537 modules)
+ ✓ Compiled in 1150ms (1537 modules)
+ ✓ Compiled in 1232ms (1537 modules)
+ ✓ Compiled in 1706ms (1537 modules)
+ ✓ Compiled in 833ms (1537 modules)
+ ✓ Compiled in 499ms (761 modules)
+ ✓ Compiled in 6.4s (1537 modules)
+ ✓ Compiled in 4.6s (1523 modules)
+[?25h
+
+C:\Users\shint\Documents\Developments\Apps\birth_size_assessment>
