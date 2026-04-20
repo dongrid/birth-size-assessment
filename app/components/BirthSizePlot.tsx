@@ -24,11 +24,13 @@ interface Props {
 function useIsDark() {
   const [isDark, setIsDark] = useState(false);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    setIsDark(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsDark(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
+    const html = document.documentElement;
+    setIsDark(html.classList.contains("dark"));
+    const observer = new MutationObserver(() => {
+      setIsDark(html.classList.contains("dark"));
+    });
+    observer.observe(html, { attributeFilter: ["class"] });
+    return () => observer.disconnect();
   }, []);
   return isDark;
 }
@@ -57,12 +59,12 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
         sgaGh: "rgba(30, 160, 80, 0.22)",
       };
 
-  const LINE_COLOR = isDark ? "rgba(255,255,255,0.40)" : "rgba(0,0,0,0.25)";
-  const LINE_COLOR_DASH = isDark ? "rgba(200,200,200,0.35)" : "rgba(0,0,0,0.18)";
-  const AXIS_LABEL_COLOR = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.55)";
-  const AXIS_STROKE = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.3)";
-  const AXIS_TICK_COLOR = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.55)";
-  const GRID_COLOR = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
+  const LINE_COLOR = isDark ? "rgba(255,255,255,0.40)" : "rgba(0,0,0,0.55)";
+  const LINE_COLOR_DASH = isDark ? "rgba(200,200,200,0.35)" : "rgba(0,0,0,0.40)";
+  const AXIS_LABEL_COLOR = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.70)";
+  const AXIS_STROKE = isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.55)";
+  const AXIS_TICK_COLOR = isDark ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.70)";
+  const GRID_COLOR = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.12)";
   const TOOLTIP_BG = isDark ? "rgba(0,0,0,0.75)" : "#ffffff";
   const TOOLTIP_TEXT = isDark ? "rgba(255,255,255,0.85)" : "#374151";
   const TOOLTIP_BORDER = isDark ? "rgba(255,255,255,0.2)" : "#e2e8f0";
@@ -98,7 +100,7 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
     return (
       <text
         x={viewBox.x + viewBox.width / 2}
-        y={viewBox.y + viewBox.height + 16}
+        y={viewBox.y + viewBox.height + 8}
         textAnchor="middle"
         fill={AXIS_LABEL_COLOR}
         fontSize={12}
@@ -116,7 +118,7 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
       typeof viewBox.y !== "number" ||
       typeof viewBox.height !== "number"
     ) return null;
-    const labelX = viewBox.x - 24;
+    const labelX = viewBox.x - 14;
     const labelY = viewBox.y + viewBox.height / 2;
     return (
       <text
@@ -134,8 +136,8 @@ export default function BirthSizePlot({ thresholds, weight, height }: Props) {
   }
 
   return (
-    <ResponsiveContainer width="100%" height={260}>
-      <ComposedChart margin={{ top: 18, right: 18, bottom: 30, left: 36 }}>
+    <ResponsiveContainer width="100%" height={290}>
+      <ComposedChart margin={{ top: 14, right: 14, bottom: 20, left: 28 }}>
         <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
         <XAxis
           type="number"
