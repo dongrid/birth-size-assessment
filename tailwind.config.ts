@@ -8,7 +8,21 @@ const config: Config = {
     "./app/**/*.{js,ts,jsx,tsx,mdx}",
   ],
   theme: {
-    extend: {},
+    extend: {
+      // PES 共通（globals.css の CSS 変数）
+      colors: {
+        accent: {
+          DEFAULT: "var(--accent)",
+          fill: "var(--accent-fill)",
+          hover: "var(--accent-hover)",
+          soft: "var(--accent-soft)",
+          ring: "var(--accent-ring)",
+        },
+      },
+      fontFamily: {
+        sans: ["var(--font-geist-sans)", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "sans-serif"],
+      },
+    },
   },
   plugins: [],
 };
